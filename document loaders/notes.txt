@@ -1,0 +1,12 @@
+
+re Innovation
+
+• No Recurrence or Convolutions: Traditional sequence models relied on Recurrent Neural Networks (RNNs) or LSTMs, which processed data step-by-step and struggled with long-range dependencies and parallelization. The Transformer completely eliminates recurrence and convolutions, relying entirely on attention mechanisms.
+• Self-Attention Mechanism: Allows the model to weigh the importance of different words in a sequence simultaneously, regardless of how far apart they are. It uses Query (Q), Key (K), and Value (V) matrices to calculate attention scores and build contextualized representations.
+• Multi-Head Attention: Enables the model to jointly attend to information from different representation subspaces at different positions.
+• Positional Encoding: Because the model processes all tokens in parallel rather than sequentially, sinusoidal positional encodings are added to the word embeddings to preserve the order of the sequence.
+
+Architecture
+
+• Encoder-Decoder Structure: Built from stacks of six identical encoder layers and six identical decoder layers. Each layer contains multi-head self-attention and position-wise feed-forward networks, supported by residual connections and layer normalization.
+• Visual walkthroughs of these mechanics can be explored in detail via Jay Alammar's The Illustrated Transformer.

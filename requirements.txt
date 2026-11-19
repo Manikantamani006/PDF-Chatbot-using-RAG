@@ -1,0 +1,85 @@
+
+# ==========================================
+# 1. LANGCHAIN ECOSYSTEM
+# ==========================================
+langchain
+langchain-core
+langchain-community
+langchain-classic
+langchain-text-splitters
+
+# ==========================================
+# 2. LLM INTEGRATIONS
+# ==========================================
+langchain-google-genai
+langchain-openai
+langchain-huggingface
+langchain-ollama
+
+# ==========================================
+# 3. EMBEDDINGS & MACHINE LEARNING
+# ==========================================
+sentence-transformers
+transformers
+torch
+huggingface-hub
+numpy
+scikit-learn
+
+# ==========================================
+# 4. VECTOR DATABASES
+# ==========================================
+chromadb
+faiss-cpu
+langchain-chroma
+langchain-pinecone
+
+# ==========================================
+# 5. DOCUMENT LOADERS
+# ==========================================
+pypdf
+python-docx
+unstructured
+openpyxl
+pandas
+beautifulsoup4
+lxml
+pymupdf
+
+# ==========================================
+# 6. WEB SCRAPING & BROWSER
+# ==========================================
+requests
+httpx
+selenium
+playwright
+duckduckgo-search
+wikipedia
+
+# ==========================================
+# 7. API DEVELOPMENT
+# ==========================================
+fastapi
+uvicorn
+python-multipart
+pydantic
+
+# ==========================================
+# 8. ENVIRONMENT & CONFIGURATION
+# ==========================================
+python-dotenv
+PyYAML
+
+# ==========================================
+# 9. RETRIEVAL & RAG UTILITIES
+# ==========================================
+rank-bm25
+rapidfuzz
+
+# ==========================================
+# 10. JUPYTER & DEVELOPMENT
+# ==========================================
+ipykernel
+jupyter
+tqdm
+loguru

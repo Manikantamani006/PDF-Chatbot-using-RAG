@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Retrieval Studio // RAG Interface</title>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet"/>
+  <style>
+    @layer base {
+      html, body { margin: 0; padding: 0; }
+      body { overscroll-behavior: none; }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0e0d0b; }
+    ::-webkit-scrollbar-thumb { background: #2e2c24; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #594B24; }
+  </style>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface-container-lowest": "#0e0d0b",
+            "surface-container-low": "#181712",
+            "surface-container": "#1d1c16",
+            "surface-container-high": "#24231b",
+            "surface-container-highest": "#2e2c24",
+            "surface": "#14130e",
+            "on-surface": "#e5e2da",
+            "on-surface-variant": "#c7c4b7",
+            "outline": "#8a8573",
+            "outline-variant": "#423e31",
+            "primary": "#d4af37",
+            "primary-container": "#d4af37",
+            "secondary": "#c6c1b0",
+            "error": "#ffb4ab",
+            "error-container": "#93000a"
+          },
+          fontFamily: {
+            "label-sm": ["JetBrains Mono"],
+            "label-md": ["JetBrains Mono"],
+            "headline-sm": ["Playfair Display"],
+            "headline-md": ["Playfair Display"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"]
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-surface-container-lowest font-body-md text-on-surface select-none antialiased h-screen overflow-hidden flex flex-col">
+
+  <!-- ========================================================================= -->
+  <!-- TOP GLOBAL HEADER                                                         -->
+  <!-- ========================================================================= -->
+  <header class="h-12 bg-surface-container-lowest border-b border-outline-variant px-4 flex items-center justify-between flex-shrink-0 z-50">
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-2">
+        <span class="font-headline-sm text-sm tracking-widest text-[#E5C158] uppercase font-bold">RETRIEVAL STUDIO // RAG</span>
+        <div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-container border border-[#594B24]/70">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#D4AF37] shadow-[0_0_6px_#D4AF37]"></span>
+          <span class="font-label-sm text-[10px] text-[#E5C158] uppercase font-medium">LOCAL RUNTIME: ONLINE</span>
+        </div>
+      </div>
+      <div class="h-4 w-px bg-outline-variant"></div>
+      <div class="flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-outline text-[16px]">description</span>
+        <span class="font-label-sm text-[11px] text-on-surface font-semibold" id="header-doc-name">deep-learning-material.pdf</span>
+        <span class="font-label-sm text-[11px] text-outline" id="header-chunk-count">(1,146 chunks)</span>
+      </div>
+      <div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant">
+        <span class="font-label-sm text-[10px] text-secondary" id="header-llm-model">gemini-3.5-flash-lite</span>
+      </div>
+      <div class="hidden md:flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant">
+        <span class="font-label-sm text-[10px] text-on-surface-variant font-medium tracking-wider">STRICT GROUNDING: CONTEXT-ONLY</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="clear-thread-header-btn" class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container border border-outline-variant text-on-surface hover:border-[#D4AF37] hover:text-[#E5C158] transition-colors cursor-pointer" type="button" title="Clear conversation thread">
+        <span class="material-symbols-outlined text-[14px]">refresh</span>
+        <span class="font-label-sm text-[10px] font-semibold uppercase">Clear Chat</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- MAIN 3-PANE WORKSPACE LAYOUT                                              -->
+  <!-- ========================================================================= -->
+  <div class="flex-1 flex overflow-hidden">
+
+    <!-- ======================================================================= -->
+    <!-- COLUMN 1: LEFT SIDEBAR (Store Metadata & Hyperparameters)               -->
+    <!-- ======================================================================= -->
+    <aside class="w-[280px] flex-shrink-0 bg-surface-container-lowest border-r border-outline-variant/40 flex flex-col justify-between overflow-y-auto select-text">
+      <div class="p-4 space-y-4">
+        
+        <!-- SECTION I: Storage & Index Info -->
+        <div class="space-y-2">
+          <div class="border-b border-[#D4AF37]/50 pb-1">
+            <span class="font-headline-sm text-xs uppercase tracking-widest text-[#E5C158] block font-semibold">SECTION I. INDEX &amp; EMBEDDINGS</span>
+            <span class="font-label-sm text-[10px] text-outline tracking-wider uppercase">LOCAL RUNTIME CHROMA_DB</span>
+          </div>
+          <div class="bg-surface-container-low border border-outline-variant/50 rounded p-2.5 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label-sm text-[10px] uppercase text-outline">STORAGE ENGINE</span>
+              <div class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#D4AF37] shadow-[0_0_6px_#D4AF37]"></span>
+                <span class="font-label-sm text-[11px] font-semibold text-on-surface">chroma_db</span>
+              </div>
+            </div>
+            <div class="space-y-1 pt-1.5 border-t border-outline-variant/20 font-label-sm text-[11px]">
+              <div class="flex justify-between items-center text-outline">
+                <span>Target:</span>
+                <span class="text-on-surface truncate max-w-[140px]" title="deep-learning-material.pdf">deep-learning-material.pdf</span>
+              </div>
+              <div class="flex justify-between items-center text-outline">
+                <span>Corpus Chunks:</span>
+                <span class="text-[#E5C158] font-semibold" id="sidebar-chunk-count">1,146</span>
+              </div>
+              <div class="flex justify-between items-center text-outline">
+                <span>Embedding:</span>
+                <span class="text-on-surface truncate max-w-[140px]" id="sidebar-embedding-model" title="all-MiniLM-L6-v2">all-MiniLM-L6-v2</span>
+              </div>
+              <div class="flex justify-between items-center text-outline">
+                <span>Topology:</span>
+                <span class="text-on-surface-variant">384-dim (Cosine)</span>
+              </div>
+              <div class="flex justify-between items-center text-outline">
+                <span>Search Mode:</span>
+                <span class="text-[#E5C158] font-semibold">MMR (Max Relevance)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION II: MMR Hyperparameters -->
+        <div class="space-y-3 pt-1">
+          <div class="border-b border-[#D4AF37]/50 pb-1">
+            <span class="font-headline-sm text-xs uppercase tracking-widest text-[#E5C158] block font-semibold">SECTION II. HYPERPARAMETERS</span>
+            <span class="font-label-sm text-[10px] text-outline tracking-wider uppercase">MMR VECTOR SELECTION</span>
+          </div>
+
+          <!-- Top-k Slider -->
+          <div class="space-y-1 font-label-sm text-xs">
+            <div class="flex justify-between items-center">
+              <label class="text-on-surface-variant font-medium" for="slider-k">Top-k Results (k)</label>
+              <span class="font-mono text-[#E5C158] px-1.5 py-0.5 bg-[#232014] rounded border border-[#594B24]" id="val-k">4</span>
+            </div>
+            <input class="w-full h-1 bg-surface-container-highest rounded appearance-none cursor-pointer accent-[#D4AF37]" id="slider-k" max="20" min="1" oninput="document.getElementById('val-k').innerText = this.value" type="range" value="4"/>
+            <div class="flex justify-between text-[9px] text-outline font-mono"><span>1</span><span>10</span><span>20</span></div>
+          </div>
+
+          <!-- Pool Candidates (fetch_k) Slider -->
+          <div class="space-y-1 font-label-sm text-xs">
+            <div class="flex justify-between items-center">
+              <label class="text-on-surface-variant font-medium" for="slider-fetch">Pool Candidates (fetch_k)</label>
+              <span class="font-mono text-[#E5C158] px-1.5 py-0.5 bg-[#232014] rounded border border-[#594B24]" id="val-fetch">10</span>
+            </div>
+            <input class="w-full h-1 bg-surface-container-highest rounded appearance-none cursor-pointer accent-[#D4AF37]" id="slider-fetch" max="50" min="5" oninput="document.getElementById('val-fetch').innerText = this.value" type="range" value="10"/>
+            <div class="flex justify-between text-[9px] text-outline font-mono"><span>5</span><span>25</span><span>50</span></div>
+          </div>
+
+          <!-- MMR Diversity (lambda_mult) Slider -->
+          <div class="space-y-1 font-label-sm text-xs">
+            <div class="flex justify-between items-center">
+              <label class="text-on-surface-variant font-medium" for="slider-lambda">MMR Diversity (λ)</label>
+              <span class="font-mono text-[#E5C158] px-1.5 py-0.5 bg-[#232014] rounded border border-[#594B24]" id="val-lambda">0.50</span>
+            </div>
+            <input class="w-full h-1 bg-surface-container-highest rounded appearance-none cursor-pointer accent-[#D4AF37]" id="slider-lambda" max="1.0" min="0.0" oninput="document.getElementById('val-lambda').innerText = parseFloat(this.value).toFixed(2)" step="0.05" type="range" value="0.50"/>
+            <div class="flex justify-between text-[9px] text-outline font-mono"><span>0.0 (Diverse)</span><span>1.0 (Relevant)</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Left Sidebar Action Panel -->
+      <div class="p-3 border-t border-outline-variant/40 bg-surface-container-low flex items-center justify-between">
+        <button id="reset-sliders-btn" class="text-outline hover:text-on-surface font-label-sm text-[11px] underline underline-offset-2 transition cursor-pointer" type="button">
+          Reset Defaults
+        </button>
+        <span class="text-[10px] font-label-sm text-outline">Auto-applied</span>
+      </div>
+    </aside>
+
+    <!-- ======================================================================= -->
+    <!-- COLUMN 2: CENTER MAIN (Interactive Discussion & Query Terminal)        -->
+    <!-- ======================================================================= -->
+    <main class="flex-1 flex flex-col h-full bg-surface border-r border-outline-variant/40 overflow-hidden">
+      
+      <!-- Subheader Control Strip -->
+      <div class="h-9 px-4 border-b border-outline-variant/40 bg-surface-container-lowest flex items-center justify-between flex-shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="font-label-sm text-[11px] text-outline uppercase tracking-wider">THREAD</span>
+          <span class="text-outline-variant">/</span>
+          <span class="font-headline-sm text-xs text-on-surface tracking-wider uppercase font-semibold">Grounded Technical Queries</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant/40">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#D4AF37] shadow-[0_0_5px_#D4AF37]"></span>
+            <span class="font-label-sm text-[10px] text-secondary" id="thread-status">Ready • MMR Active</span>
+          </div>
+          <button id="clear-thread-btn" class="px-2 py-0.5 rounded text-outline hover:text-on-surface hover:bg-surface-container text-[11px] font-label-sm transition cursor-pointer" type="button">
+            Clear Thread
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Grounded Discussion Area (chat-feed) -->
+      <div id="chat-feed" class="flex-1 overflow-y-auto px-4 py-4 space-y-4 select-text">
+        <!-- Initial Welcome State -->
+        <div id="empty-feed-card" class="border border-outline-variant/40 bg-surface-container-low/60 rounded p-4 space-y-3">
+          <div class="flex items-center gap-2 border-b border-outline-variant/20 pb-2">
+            <span class="material-symbols-outlined text-[#E5C158] text-[20px]">psychology</span>
+            <h3 class="font-headline-sm text-sm tracking-wide text-[#E5C158] uppercase font-semibold">Grounded RAG Assistant Ready</h3>
+          </div>
+          <p class="text-xs text-on-surface-variant leading-relaxed">
+            Ask any technical question against the indexed corpus (<code class="text-on-surface font-mono">deep-learning-material.pdf</code>). The system uses Maximum Marginal Relevance (MMR) vector retrieval with strict context grounding.
+          </p>
+          <div class="space-y-1.5 pt-1">
+            <span class="font-label-sm text-[10px] text-outline uppercase tracking-wider block">Try sample queries:</span>
+            <div class="flex flex-wrap gap-2">
+              <button class="sample-query-pill px-2.5 py-1 rounded bg-surface-container border border-outline-variant hover:border-[#D4AF37] hover:text-[#E5C158] text-xs font-label-sm transition cursor-pointer text-left" type="button">
+                What is the difference between Layer Normalization and Batch Normalization?
+              </button>
+              <button class="sample-query-pill px-2.5 py-1 rounded bg-surface-container border border-outline-variant hover:border-[#D4AF37] hover:text-[#E5C158] text-xs font-label-sm transition cursor-pointer text-left" type="button">
+                How does self-attention work in Transformers?
+              </button>
+              <button class="sample-query-pill px-2.5 py-1 rounded bg-surface-container border border-outline-variant hover:border-[#D4AF37] hover:text-[#E5C158] text-xs font-label-sm transition cursor-pointer text-left" type="button">
+                What are residual connections and why are they important?
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading State Indicator (Hidden by default) -->
+      <div id="loading-indicator" class="hidden px-4 py-2 bg-surface-container-low border-t border-outline-variant/30 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#D4AF37] animate-ping"></span>
+          <span class="font-label-sm text-xs text-[#E5C158]">Retrieving vectors &amp; generating grounded synthesis...</span>
+        </div>
+        <span class="font-label-sm text-[10px] text-outline">MMR Search In Progress</span>
+      </div>
+
+      <!-- Bottom Pinned Vector Query Terminal -->
+      <div class="p-3 bg-surface-container-lowest border-t border-outline-variant/40 flex-shrink-0 space-y-2">
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined absolute left-3 text-outline text-[18px]">terminal</span>
+          <input
+            id="query-input"
+            class="w-full bg-surface-container-low border border-outline-variant/60 rounded px-10 py-2.5 font-body-md text-xs text-on-surface placeholder:text-outline/70 focus:outline-none focus:border-[#D4AF37] transition"
+            placeholder="Ask a technical question against deep-learning-material.pdf... (e.g. 'Explain rotary positional embeddings')"
+            type="text"
+            autocomplete="off"
+          />
+          <button
+            id="send-btn"
+            class="absolute right-2 bg-[#D4AF37] text-[#1F1803] hover:bg-[#E5C158] px-3.5 py-1.5 rounded font-label-sm text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            type="button"
+          >
+            <span>QUERY VECTORS</span>
+            <span class="material-symbols-outlined text-[14px]">north_east</span>
+          </button>
+        </div>
+        <div class="flex items-center justify-between font-label-sm text-[10px] text-outline px-1">
+          <div class="flex items-center gap-2">
+            <span>Target: <strong class="text-on-surface">deep-learning-material.pdf</strong></span>
+            <span>•</span>
+            <span id="terminal-mmr-status">MMR k=4, fetch_k=10</span>
+          </div>
+          <span class="text-outline-variant">Press Enter ↵ to query</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- ======================================================================= -->
+    <!-- COLUMN 3: RIGHT INSPECTOR DRAWER (Retrieved Context Chunks)             -->
+    <!-- ======================================================================= -->
+    <aside class="w-[360px] flex-shrink-0 bg-surface-container-lowest flex flex-col justify-between overflow-hidden select-text">
+      <div class="p-4 border-b border-outline-variant/40 flex-shrink-0">
+        <div class="flex items-center justify-between border-b border-[#D4AF37]/50 pb-1">
+          <span class="font-headline-sm text-xs uppercase tracking-widest text-[#E5C158] font-semibold">SECTION III. RETRIEVED CHUNKS</span>
+          <span id="chunks-badge" class="font-mono text-[10px] text-[#E5C158] bg-[#232014] px-1.5 py-0.5 rounded border border-[#594B24]">k=4</span>
+        </div>
+        <span class="font-label-sm text-[10px] text-outline tracking-wider uppercase block mt-1">MMR-SELECTED EVIDENCE PASSAGES</span>
+      </div>
+
+      <!-- Chunks Drawer Container (chunks-drawer) -->
+      <div id="chunks-drawer" class="flex-1 overflow-y-auto p-4 space-y-3">
+        <!-- Empty State Preview -->
+        <div id="empty-chunks-card" class="py-8 px-4 text-center border border-dashed border-outline-variant/40 rounded bg-surface-container-lowest">
+          <span class="material-symbols-outlined text-[28px] text-outline-variant block mb-2">dataset</span>
+          <p class="font-body-sm text-xs text-on-surface-variant font-medium">No chunks retrieved yet</p>
+          <p class="font-label-sm text-[10px] text-outline mt-1">Submit a question to inspect the highest ranked MMR evidence passages from the Chroma database.</p>
+        </div>
+      </div>
+
+      <!-- Drawer Bottom Metric Strip -->
+      <div class="p-3 border-t border-outline-variant/40 bg-surface-container-low flex items-center justify-between font-label-sm text-[10px] text-outline flex-shrink-0">
+        <span id="drawer-footer-count">EVIDENCE COUNT: <strong>0</strong></span>
+        <span class="text-[#E5C158] font-semibold">Context Inspector</span>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- SCRIPT LOGIC                                                              -->
+  <!-- ========================================================================= -->
+  <script>
+    const queryInput = document.getElementById("query-input");
+    const sendBtn = document.getElementById("send-btn");
+    const chatFeed = document.getElementById("chat-feed");
+    const chunksDrawer = document.getElementById("chunks-drawer");
+    const emptyFeedCard = document.getElementById("empty-feed-card");
+    const emptyChunksCard = document.getElementById("empty-chunks-card");
+    const loadingIndicator = document.getElementById("loading-indicator");
+    const clearThreadBtn = document.getElementById("clear-thread-btn");
+    const clearThreadHeaderBtn = document.getElementById("clear-thread-header-btn");
+    const resetSlidersBtn = document.getElementById("reset-sliders-btn");
+    const threadStatus = document.getElementById("thread-status");
+    const chunksBadge = document.getElementById("chunks-badge");
+    const drawerFooterCount = document.getElementById("drawer-footer-count");
+    const terminalMmrStatus = document.getElementById("terminal-mmr-status");
+
+    // Sliders
+    const sliderK = document.getElementById("slider-k");
+    const sliderFetch = document.getElementById("slider-fetch");
+    const sliderLambda = document.getElementById("slider-lambda");
+
+    function updateTerminalStatus() {
+      const k = sliderK?.value || 4;
+      const fetch_k = sliderFetch?.value || 10;
+      const lambda = sliderLambda?.value || 0.5;
+      if (terminalMmrStatus) {
+        terminalMmrStatus.innerText = `MMR k=${k}, fetch_k=${fetch_k}, λ=${parseFloat(lambda).toFixed(2)}`;
+      }
+      if (chunksBadge) {
+        chunksBadge.innerText = `k=${k}`;
+      }
+    }
+
+    sliderK?.addEventListener("input", updateTerminalStatus);
+    sliderFetch?.addEventListener("input", updateTerminalStatus);
+    sliderLambda?.addEventListener("input", updateTerminalStatus);
+    updateTerminalStatus();
+
+    // Fetch initial stats from FastAPI backend
+    async function fetchStats() {
+      try {
+        const res = await fetch("/api/stats");
+        if (!res.ok) return;
+        const stats = await res.json();
+        if (stats.total_chunks) {
+          const formatted = Number(stats.total_chunks).toLocaleString();
+          const docCountEl = document.getElementById("header-chunk-count");
+          const sidebarCountEl = document.getElementById("sidebar-chunk-count");
+          if (docCountEl) docCountEl.innerText = `(${formatted} chunks)`;
+          if (sidebarCountEl) sidebarCountEl.innerText = formatted;
+        }
+        if (stats.embedding_model) {
+          const embEl = document.getElementById("sidebar-embedding-model");
+          if (embEl) embEl.innerText = stats.embedding_model;
+        }
+        if (stats.llm_model) {
+          const llmEl = document.getElementById("header-llm-model");
+          if (llmEl) llmEl.innerText = stats.llm_model;
+        }
+      } catch (err) {
+        console.warn("Could not fetch server stats:", err);
+      }
+    }
+    fetchStats();
+
+    // Send query to FastAPI /api/ask
+    async function sendQuery() {
+      const question = queryInput.value.trim();
+      if (!question) return;
+
+      const k = Number(sliderK?.value || 4);
+      const fetch_k = Number(sliderFetch?.value || 10);
+      const lambda_mult = Number(sliderLambda?.value || 0.5);
+
+      // Remove empty feed card if present
+      if (emptyFeedCard && emptyFeedCard.parentNode === chatFeed) {
+        emptyFeedCard.remove();
+      }
+
+      // Append user query card
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const userCard = document.createElement("div");
+      userCard.className = "border border-outline-variant/40 bg-surface-container-low/70 rounded p-3 space-y-1.5 transition";
+      userCard.innerHTML = `
+        <div class="flex items-center justify-between border-b border-outline-variant/20 pb-1">
+          <div class="flex items-center gap-2">
+            <span class="font-label-sm text-[10px] text-[#E5C158] px-1.5 py-0.5 rounded bg-[#232014] border border-[#594B24] uppercase font-semibold">USER QUERY</span>
+            <span class="font-label-sm text-[10px] text-outline uppercase font-mono">MMR k=${k}</span>
+          </div>
+          <span class="font-label-sm text-[10px] text-outline font-mono">${now}</span>
+        </div>
+        <p class="font-body-md text-on-surface text-xs leading-relaxed"></p>
+      `;
+      userCard.querySelector("p").innerText = question;
+      chatFeed.appendChild(userCard);
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+
+      // Lock UI during query
+      queryInput.value = "";
+      queryInput.disabled = true;
+      sendBtn.disabled = true;
+      loadingIndicator?.classList.remove("hidden");
+      if (threadStatus) threadStatus.innerText = "Querying Chroma & Gemini...";
+
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, k, fetch_k, lambda_mult }),
+        });
+
+        if (!res.ok) {
+          throw new Error(`Server returned ${res.status}: ${res.statusText}`);
+        }
+
+        const data = await res.json();
+
+        // Render AI Answer Card
+        const aiCard = document.createElement("div");
+        aiCard.className = "border border-[#594B24]/70 bg-surface-container-low rounded p-3.5 space-y-2 relative overflow-hidden";
+        aiCard.innerHTML = `
+          <div class="absolute top-0 left-0 bottom-0 w-1 bg-[#D4AF37]"></div>
+          <div class="flex items-center justify-between border-b border-[#D4AF37]/40 pb-1 pl-2">
+            <div class="flex items-center gap-2">
+              <span class="font-headline-sm text-xs tracking-widest text-[#E5C158] uppercase font-bold">GROUNDED SYNTHESIS</span>
+              <span class="font-label-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container-highest text-secondary border border-outline-variant/30 uppercase">Strict Context</span>
+            </div>
+            <span class="font-label-sm text-[10px] text-[#E5C158] font-semibold uppercase">Retrieved ${data.chunks?.length || 0} chunks</span>
+          </div>
+          <div class="pl-2 text-on-surface font-body-md text-xs leading-relaxed whitespace-pre-wrap ai-content"></div>
+          <div class="pl-2 pt-1 border-t border-outline-variant/20 flex items-center justify-between text-outline font-label-sm text-[10px]">
+            <span>Corpus: <code class="text-on-surface font-mono">deep-learning-material.pdf</code></span>
+            <span class="font-mono text-outline-variant">Deterministic Grounding</span>
+          </div>
+        `;
+        aiCard.querySelector(".ai-content").innerText = data.answer || "No response received.";
+        chatFeed.appendChild(aiCard);
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+
+        // Render Retrieved Chunks in Inspector Drawer
+        if (data.chunks && data.chunks.length > 0) {
+          chunksDrawer.innerHTML = data.chunks
+            .map(
+              (c) => `
+              <div class="bg-surface-container-low border border-[#594B24] rounded p-2.5 space-y-1.5 transition hover:border-[#D4AF37]">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5 font-label-sm text-[10px]">
+                    <span class="font-mono font-bold text-[#E5C158]">CHUNK #${c.rank}</span>
+                    <span class="text-outline">•</span>
+                    <span class="text-on-surface-variant font-mono">PAGE ${c.page}</span>
+                  </div>
+                  <span class="px-1.5 py-0.5 rounded bg-[#232014] text-[#E5C158] font-mono text-[9px] border border-[#594B24] font-semibold">MMR Evidence</span>
+                </div>
+                <div class="bg-surface-container-lowest p-2 rounded border border-outline-variant/20 font-mono text-[10.5px] leading-relaxed text-secondary select-all whitespace-pre-wrap">${escapeHtml(c.text)}</div>
+                <div class="flex items-center justify-between font-label-sm text-[9px] text-outline pt-0.5">
+                  <span>Source: <strong class="text-on-surface">${escapeHtml(c.source?.split('\\').pop() || 'PDF')}</strong></span>
+                  <span>Length: <strong class="text-on-surface">${c.text?.length || 0} chars</strong></span>
+                </div>
+              </div>`
+            )
+            .join("");
+          if (drawerFooterCount) drawerFooterCount.innerHTML = `EVIDENCE COUNT: <strong>${data.chunks.length}</strong>`;
+        } else {
+          chunksDrawer.innerHTML = `
+            <div class="py-6 px-3 text-center border border-dashed border-outline-variant/40 rounded bg-surface-container-lowest">
+              <span class="material-symbols-outlined text-[24px] text-outline-variant block mb-1">find_in_page</span>
+              <p class="font-body-sm text-xs text-on-surface-variant">No matching chunks retrieved.</p>
+            </div>
+          `;
+          if (drawerFooterCount) drawerFooterCount.innerHTML = `EVIDENCE COUNT: <strong>0</strong>`;
+        }
+
+      } catch (err) {
+        console.error("Query failed:", err);
+        const errCard = document.createElement("div");
+        errCard.className = "border border-red-800/60 bg-red-950/20 rounded p-3 text-xs space-y-1 text-red-300";
+        errCard.innerHTML = `
+          <div class="flex items-center gap-1.5 font-semibold text-red-400">
+            <span class="material-symbols-outlined text-[16px]">error</span>
+            <span>Query Processing Error</span>
+          </div>
+          <p class="leading-relaxed">${escapeHtml(err.message || "Failed to communicate with backend server.")}</p>
+        `;
+        chatFeed.appendChild(errCard);
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+      } finally {
+        queryInput.disabled = false;
+        sendBtn.disabled = false;
+        loadingIndicator?.classList.add("hidden");
+        if (threadStatus) threadStatus.innerText = "Ready • MMR Active";
+        queryInput.focus();
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Attach event listeners
+    sendBtn?.addEventListener("click", sendQuery);
+    queryInput?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendQuery();
+      }
+    });
+
+    // Sample query pills click
+    document.querySelectorAll(".sample-query-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        if (queryInput) {
+          queryInput.value = pill.innerText.trim();
+          sendQuery();
+        }
+      });
+    });
+
+    // Clear thread action
+    function clearThread() {
+      if (!chatFeed) return;
+      chatFeed.innerHTML = "";
+      if (emptyFeedCard) {
+        chatFeed.appendChild(emptyFeedCard);
+      }
+      if (chunksDrawer && emptyChunksCard) {
+        chunksDrawer.innerHTML = "";
+        chunksDrawer.appendChild(emptyChunksCard);
+      }
+      if (drawerFooterCount) drawerFooterCount.innerHTML = `EVIDENCE COUNT: <strong>0</strong>`;
+      queryInput?.focus();
+    }
+
+    clearThreadBtn?.addEventListener("click", clearThread);
+    clearThreadHeaderBtn?.addEventListener("click", clearThread);
+
+    // Reset sliders action
+    resetSlidersBtn?.addEventListener("click", () => {
+      if (sliderK) { sliderK.value = 4; document.getElementById("val-k").innerText = "4"; }
+      if (sliderFetch) { sliderFetch.value = 10; document.getElementById("val-fetch").innerText = "10"; }
+      if (sliderLambda) { sliderLambda.value = 0.5; document.getElementById("val-lambda").innerText = "0.50"; }
+      updateTerminalStatus();
+    });
+  </script>
+</body>
+</html>
